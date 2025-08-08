@@ -1,0 +1,861 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Sensor de Distancia HC-SR04</title>
+  <style>
+    body {
+      margin: 0;
+      background: linear-gradient(135deg, #0c0c0c 0%, #1a1a1a 100%);
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+      color: #0ff;
+      display: flex;
+      justify-content: center;
+      align-items: flex-start;
+      min-height: 100vh;
+      padding: 20px;
+    }
+
+    .container {
+      text-align: center;
+      background: rgba(26, 26, 26, 0.95);
+      padding: 40px;
+      border-radius: 20px;
+      box-shadow: 0 0 40px rgba(0, 255, 255, 0.3);
+      width: 100%;
+      max-width: 900px;
+      backdrop-filter: blur(10px);
+      border: 1px solid rgba(0, 255, 255, 0.2);
+    }
+
+    h1 {
+      font-weight: 700;
+      margin-bottom: 20px;
+      font-size: 2.2em;
+      background: linear-gradient(45deg, #0ff, #00aaff);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+
+    .valor-actual {
+      font-size: 3.5em;
+      margin: 30px 0;
+      letter-spacing: 3px;
+      padding: 30px;
+      background: linear-gradient(135deg, #2a2a2a 0%, #3a3a3a 100%);
+      border-radius: 15px;
+      border: 3px solid #0ff;
+      box-shadow: 0 0 30px rgba(0, 255, 255, 0.4);
+      transition: all 0.3s ease;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .valor-actual::before {
+      content: '';
+      position: absolute;
+      top: -50%;
+      left: -50%;
+      width: 200%;
+      height: 200%;
+      background: linear-gradient(45deg, transparent, rgba(0, 255, 255, 0.1), transparent);
+      animation: shimmer 3s infinite;
+    }
+
+    @keyframes shimmer {
+      0% { transform: rotate(0deg); }
+      100% { transform: rotate(360deg); }
+    }
+
+    .valor-actual-contenido {
+      position: relative;
+      z-index: 1;
+    }
+
+    .info-sistema {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+      gap: 20px;
+      margin: 30px 0;
+    }
+
+    .info-item {
+      background: linear-gradient(135deg, #2a2a2a 0%, #3a3a3a 100%);
+      padding: 20px;
+      border-radius: 12px;
+      border: 1px solid #0ff;
+      transition: all 0.3s ease;
+      position: relative;
+    }
+
+    .info-item:hover {
+      transform: translateY(-5px);
+      box-shadow: 0 10px 20px rgba(0, 255, 255, 0.2);
+    }
+
+    .info-label {
+      font-size: 0.9em;
+      opacity: 0.8;
+      margin-bottom: 8px;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+    }
+
+    .info-value {
+      font-size: 1.4em;
+      font-weight: bold;
+      color: #fff;
+    }
+
+    .botones {
+      display: flex;
+      gap: 20px;
+      justify-content: center;
+      margin: 40px 0;
+      flex-wrap: wrap;
+    }
+
+    button {
+      background: linear-gradient(135deg, #0ff 0%, #00aaff 100%);
+      color: #000;
+      padding: 18px 35px;
+      font-size: 1.1em;
+      border: none;
+      border-radius: 12px;
+      cursor: pointer;
+      transition: all 0.3s ease;
+      font-weight: 700;
+      letter-spacing: 1px;
+      text-transform: uppercase;
+      position: relative;
+      overflow: hidden;
+    }
+
+    button:hover {
+      transform: translateY(-3px);
+      box-shadow: 0 10px 25px rgba(0, 255, 255, 0.4);
+    }
+
+    button:active {
+      transform: translateY(-1px);
+    }
+
+    .btn-reiniciar {
+      background: linear-gradient(135deg, #f39c12 0%, #e67e22 100%);
+    }
+
+    .btn-reiniciar:hover {
+      box-shadow: 0 10px 25px rgba(243, 156, 18, 0.4);
+    }
+
+    .btn-historial {
+      background: linear-gradient(135deg, #9b59b6 0%, #8e44ad 100%);
+    }
+
+    .btn-historial:hover {
+      box-shadow: 0 10px 25px rgba(155, 89, 182, 0.4);
+    }
+
+    .historial {
+      margin-top: 40px;
+      text-align: left;
+    }
+
+    .historial h2 {
+      text-align: center;
+      margin-bottom: 25px;
+      color: #0ff;
+      font-size: 1.8em;
+    }
+
+    .historial-lista {
+      max-height: 450px;
+      overflow-y: auto;
+      background: rgba(42, 42, 42, 0.8);
+      border-radius: 15px;
+      padding: 25px;
+      border: 1px solid #0ff;
+      backdrop-filter: blur(5px);
+    }
+
+    .lectura-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 15px;
+      margin: 8px 0;
+      background: rgba(26, 26, 26, 0.8);
+      border-radius: 8px;
+      border-left: 4px solid #0ff;
+      transition: all 0.2s ease;
+    }
+
+    .lectura-item:hover {
+      background: rgba(40, 40, 40, 0.9);
+      transform: translateX(5px);
+    }
+
+    .lectura-id {
+      font-weight: bold;
+      color: #f39c12;
+      width: 60px;
+      font-size: 0.9em;
+    }
+
+    .lectura-distancia {
+      font-size: 1.3em;
+      font-weight: bold;
+      color: #0ff;
+      flex: 1;
+      text-align: center;
+    }
+
+    .lectura-tiempo {
+      color: #aaa;
+      font-size: 0.9em;
+      width: 90px;
+      text-align: right;
+      font-family: 'Courier New', monospace;
+    }
+
+    .estado-conexion {
+      position: fixed;
+      top: 25px;
+      right: 25px;
+      padding: 12px 25px;
+      border-radius: 25px;
+      font-size: 0.95em;
+      font-weight: bold;
+      backdrop-filter: blur(10px);
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      transition: all 0.3s ease;
+    }
+
+    .conectado {
+      background: rgba(39, 174, 96, 0.9);
+      color: white;
+      box-shadow: 0 0 15px rgba(39, 174, 96, 0.5);
+    }
+
+    .desconectado {
+      background: rgba(231, 76, 60, 0.9);
+      color: white;
+      box-shadow: 0 0 15px rgba(231, 76, 60, 0.5);
+    }
+
+    .mensaje-info {
+      background: linear-gradient(135deg, #34495e 0%, #2c3e50 100%);
+      color: #ecf0f1;
+      padding: 20px;
+      border-radius: 12px;
+      margin: 25px 0;
+      border-left: 5px solid #3498db;
+      box-shadow: 0 5px 15px rgba(0, 0, 0, 0.2);
+    }
+
+    .estadisticas-rapidas {
+      display: flex;
+      justify-content: space-around;
+      margin: 20px 0;
+      padding: 15px;
+      background: rgba(42, 42, 42, 0.5);
+      border-radius: 10px;
+      border: 1px solid rgba(0, 255, 255, 0.3);
+    }
+
+    .estadistica {
+      text-align: center;
+    }
+
+    .estadistica-valor {
+      font-size: 1.5em;
+      font-weight: bold;
+      color: #0ff;
+    }
+
+    .estadistica-label {
+      font-size: 0.8em;
+      opacity: 0.7;
+      margin-top: 5px;
+    }
+
+    /* Loading animation */
+    .loading {
+      opacity: 0.6;
+      animation: pulse 1.5s infinite;
+    }
+
+    @keyframes pulse {
+      0%, 100% { opacity: 0.6; }
+      50% { opacity: 1; }
+    }
+
+    /* Responsive */
+    @media (max-width: 768px) {
+      .container {
+        padding: 25px;
+        margin: 10px;
+      }
+      
+      .valor-actual {
+        font-size: 2.5em;
+        padding: 20px;
+      }
+      
+      .botones {
+        flex-direction: column;
+        align-items: center;
+      }
+      
+      button {
+        width: 100%;
+        max-width: 300px;
+        margin: 5px 0;
+      }
+
+      .info-sistema {
+        grid-template-columns: 1fr;
+      }
+
+      .lectura-item {
+        flex-direction: column;
+        text-align: center;
+        gap: 5px;
+      }
+
+      .lectura-id, .lectura-tiempo {
+        width: auto;
+      }
+    }
+
+    /* Scrollbar personalizado */
+    .historial-lista::-webkit-scrollbar {
+      width: 10px;
+    }
+
+    .historial-lista::-webkit-scrollbar-track {
+      background: rgba(26, 26, 26, 0.8);
+      border-radius: 5px;
+    }
+
+    .historial-lista::-webkit-scrollbar-thumb {
+      background: linear-gradient(135deg, #0ff 0%, #00aaff 100%);
+      border-radius: 5px;
+    }
+
+    .historial-lista::-webkit-scrollbar-thumb:hover {
+      background: linear-gradient(135deg, #00aaff 0%, #0088cc 100%);
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>📡 Sensor HC-SR04 - IPv6</h1>
+    
+    <!-- Valor actual -->
+    <div id="distancia-actual" class="valor-actual">
+      <div class="valor-actual-contenido">Cargando...</div>
+    </div>
+    
+    <!-- Estadísticas rápidas -->
+    <div id="estadisticas" class="estadisticas-rapidas" style="display: none;">
+      <div class="estadistica">
+        <div id="distancia-min" class="estadistica-valor">--</div>
+        <div class="estadistica-label">Mínima (cm)</div>
+      </div>
+      <div class="estadistica">
+        <div id="distancia-max" class="estadistica-valor">--</div>
+        <div class="estadistica-label">Máxima (cm)</div>
+      </div>
+      <div class="estadistica">
+        <div id="distancia-promedio" class="estadistica-valor">--</div>
+        <div class="estadistica-label">Promedio (cm)</div>
+      </div>
+    </div>
+
+    <!-- Información del sistema -->
+    <div class="info-sistema">
+      <div class="info-item">
+        <div class="info-label">📊 Total Lecturas</div>
+        <div id="total-lecturas" class="info-value">0</div>
+      </div>
+      <div class="info-item">
+        <div class="info-label">🕐 Última Actualización</div>
+        <div id="ultima-actualizacion" class="info-value">--:--:--</div>
+      </div>
+      <div class="info-item">
+        <div class="info-label">💾 En Buffer</div>
+        <div id="lecturas-buffer" class="info-value">0</div>
+      </div>
+      <div class="info-item">
+        <div class="info-label">📈 Estado</div>
+        <div id="estado-sensor" class="info-value">Iniciando...</div>
+      </div>
+    </div>
+
+    <!-- Botones de control -->
+    <div class="botones">
+      <button onclick="actualizarDatos()">🔄 Actualizar</button>
+      <button onclick="reiniciarLecturas()" class="btn-reiniciar">🗑️ Reiniciar</button>
+      <button onclick="toggleHistorial()" class="btn-historial">📊 Historial</button>
+      <button onclick="toggleEstadisticas()">📈 Estadísticas</button>
+    </div>
+
+    <!-- Mensaje informativo -->
+    <div class="mensaje-info">
+      <strong>🌐 Conexión IPv6:</strong> Sistema configurado para IPv6. 
+      <br><strong>🔧 Backend:</strong> Flask ejecutándose en puerto 5000
+      <br><strong>📡 Sensor:</strong> HC-SR04 conectado via Puerto Serial COM9
+    </div>
+
+    <!-- Historial de lecturas -->
+    <div id="historial-section" class="historial" style="display: none;">
+      <h2>📈 Historial de Lecturas</h2>
+      <div id="historial-lista" class="historial-lista">
+        <p style="text-align: center; color: #888;">Cargando datos...</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- Estado de conexión -->
+  <div id="estado-conexion" class="estado-conexion desconectado">🔴 Desconectado</div>
+
+  <script>
+    // =============================
+    // CONFIGURACIÓN
+    // =============================
+    const API_CONFIG = {
+      // Intenta primero con la IPv6 específica del log
+      urls: [
+        "http://[2800:98:1117:265f:d7a:5a1b:8207:aa30]:5000/api",
+        "http://[::1]:5000/api",
+        "http://localhost:5000/api"
+      ],
+      currentUrlIndex: 0,
+      headers: {
+        'Content-Type': 'application/json'
+      }
+    };
+
+    // Variables globales
+    let historialVisible = false;
+    let estadisticasVisible = false;
+    let datosActuales = {};
+    let ultimaConexionExitosa = 0;
+    let reintentos = 0;
+    let maxReintentos = 3;
+
+    // =============================
+    // FUNCIONES DE CONEXIÓN
+    // =============================
+    async function hacerPeticion(endpoint, opciones = {}) {
+      const url = API_CONFIG.urls[API_CONFIG.currentUrlIndex];
+      
+      try {
+        const respuesta = await fetch(`${url}${endpoint}`, {
+          ...opciones,
+          headers: {
+            ...API_CONFIG.headers,
+            ...opciones.headers
+          }
+        });
+
+        if (!respuesta.ok) {
+          throw new Error(`HTTP ${respuesta.status}: ${respuesta.statusText}`);
+        }
+
+        reintentos = 0; // Reset contador de reintentos
+        ultimaConexionExitosa = Date.now();
+        return await respuesta.json();
+
+      } catch (error) {
+        console.error(`Error con ${url}: ${error.message}`);
+        
+        // Intentar con la siguiente URL si hay disponible
+        if (API_CONFIG.currentUrlIndex < API_CONFIG.urls.length - 1) {
+          API_CONFIG.currentUrlIndex++;
+          console.log(`Intentando con: ${API_CONFIG.urls[API_CONFIG.currentUrlIndex]}`);
+          return await hacerPeticion(endpoint, opciones);
+        } else {
+          // Reset al primer URL para el siguiente intento
+          API_CONFIG.currentUrlIndex = 0;
+          throw error;
+        }
+      }
+    }
+
+    // =============================
+    // FUNCIONES DE DATOS
+    // =============================
+    async function obtenerDatos() {
+      try {
+        // Mostrar estado de carga
+        document.getElementById('distancia-actual').classList.add('loading');
+
+        const data = await hacerPeticion('/distancia');
+        
+        console.log('Datos recibidos del servidor:', data);
+        
+        datosActuales = data;
+        actualizarInterfaz(data);
+        actualizarEstadoConexion(true);
+        actualizarEstadoSensor(data);
+
+      } catch (error) {
+        console.error('Error al obtener datos:', error);
+        reintentos++;
+        
+        actualizarEstadoConexion(false);
+        
+        if (reintentos >= maxReintentos) {
+          mostrarError();
+        }
+      } finally {
+        document.getElementById('distancia-actual').classList.remove('loading');
+      }
+    }
+
+    function actualizarInterfaz(data) {
+      // Actualizar valor actual
+      const distanciaElement = document.getElementById('distancia-actual');
+      const distanciaActual = data.distancia_actual;
+      
+      if (distanciaActual !== null && distanciaActual !== undefined && !isNaN(distanciaActual)) {
+        const valor = parseFloat(distanciaActual).toFixed(2);
+        distanciaElement.innerHTML = `<div class="valor-actual-contenido">${valor} cm</div>`;
+        
+        // Cambiar color según la distancia
+        if (distanciaActual < 10) {
+          distanciaElement.style.borderColor = '#e74c3c';
+          distanciaElement.style.color = '#e74c3c';
+        } else if (distanciaActual < 50) {
+          distanciaElement.style.borderColor = '#f39c12';
+          distanciaElement.style.color = '#f39c12';
+        } else {
+          distanciaElement.style.borderColor = '#0ff';
+          distanciaElement.style.color = '#0ff';
+        }
+      } else {
+        distanciaElement.innerHTML = '<div class="valor-actual-contenido">Sin datos</div>';
+        distanciaElement.style.borderColor = '#666';
+        distanciaElement.style.color = '#666';
+      }
+
+      // Actualizar información del sistema
+      document.getElementById('total-lecturas').textContent = data.total_lecturas || 0;
+      document.getElementById('ultima-actualizacion').textContent = data.ultima_actualizacion || '--:--:--';
+      document.getElementById('lecturas-buffer').textContent = data.historial_lecturas ? data.historial_lecturas.length : 0;
+
+      // Actualizar historial si está visible
+      if (historialVisible && data.historial_lecturas) {
+        actualizarHistorial(data.historial_lecturas);
+      }
+
+      // Actualizar estadísticas si están visibles
+      if (estadisticasVisible && data.historial_lecturas && data.historial_lecturas.length > 0) {
+        calcularEstadisticas(data.historial_lecturas);
+      }
+    }
+
+    function actualizarHistorial(lecturas) {
+      const lista = document.getElementById('historial-lista');
+      
+      if (!lecturas || lecturas.length === 0) {
+        lista.innerHTML = '<p style="text-align: center; color: #888; padding: 20px;">📭 No hay lecturas disponibles</p>';
+        return;
+      }
+
+      // Mostrar lecturas más recientes primero
+      const lecturasOrdenadas = [...lecturas].reverse();
+      
+      let html = '';
+      lecturasOrdenadas.forEach((lectura, index) => {
+        const distanciaSegura = (lectura.distancia !== null && 
+                                lectura.distancia !== undefined && 
+                                !isNaN(lectura.distancia)) 
+          ? parseFloat(lectura.distancia).toFixed(2) 
+          : '--';
+        
+        // Agregar clase especial para lecturas muy recientes
+        const esReciente = index < 3 ? 'style="background: rgba(0, 255, 255, 0.1);"' : '';
+        
+        html += `
+          <div class="lectura-item" ${esReciente}>
+            <div class="lectura-id">#${lectura.id || 'N/A'}</div>
+            <div class="lectura-distancia">${distanciaSegura} cm</div>
+            <div class="lectura-tiempo">${lectura.timestamp || '--:--:--'}</div>
+          </div>
+        `;
+      });
+      
+      lista.innerHTML = html;
+    }
+
+    function calcularEstadisticas(lecturas) {
+      if (!lecturas || lecturas.length === 0) return;
+
+      const distancias = lecturas
+        .map(l => l.distancia)
+        .filter(d => d !== null && d !== undefined && !isNaN(d))
+        .map(d => parseFloat(d));
+
+      if (distancias.length === 0) return;
+
+      const min = Math.min(...distancias);
+      const max = Math.max(...distancias);
+      const promedio = distancias.reduce((a, b) => a + b, 0) / distancias.length;
+
+      document.getElementById('distancia-min').textContent = min.toFixed(2);
+      document.getElementById('distancia-max').textContent = max.toFixed(2);
+      document.getElementById('distancia-promedio').textContent = promedio.toFixed(2);
+    }
+
+    function actualizarEstadoConexion(conectado) {
+      const estado = document.getElementById('estado-conexion');
+      if (conectado) {
+        estado.textContent = '🟢 Conectado';
+        estado.className = 'estado-conexion conectado';
+      } else {
+        estado.textContent = '🔴 Desconectado';
+        estado.className = 'estado-conexion desconectado';
+      }
+    }
+
+    function actualizarEstadoSensor(data) {
+      const estadoElement = document.getElementById('estado-sensor');
+      
+      if (data.distancia_actual !== null && data.distancia_actual !== undefined) {
+        if (data.total_lecturas > 0) {
+          estadoElement.textContent = 'Activo';
+          estadoElement.style.color = '#27ae60';
+        } else {
+          estadoElement.textContent = 'Iniciando';
+          estadoElement.style.color = '#f39c12';
+        }
+      } else {
+        estadoElement.textContent = 'Sin datos';
+        estadoElement.style.color = '#e74c3c';
+      }
+    }
+
+    function mostrarError() {
+      document.getElementById('distancia-actual').innerHTML = '<div class="valor-actual-contenido">❌ Error de conexión</div>';
+      document.getElementById('total-lecturas').textContent = '--';
+      document.getElementById('ultima-actualizacion').textContent = '--:--:--';
+      document.getElementById('lecturas-buffer').textContent = '--';
+      document.getElementById('estado-sensor').textContent = 'Error';
+      document.getElementById('estado-sensor').style.color = '#e74c3c';
+    }
+
+    // =============================
+    // FUNCIONES DE CONTROL
+    // =============================
+    async function actualizarDatos() {
+      console.log('🔄 Actualizando datos manualmente...');
+      await obtenerDatos();
+    }
+
+    async function reiniciarLecturas() {
+      const confirmacion = confirm(
+        '⚠️ ¿Estás seguro de que quieres reiniciar todas las lecturas?\n\n' +
+        'Esta acción eliminará:\n' +
+        '• Todas las lecturas del historial\n' +
+        '• Las estadísticas calculadas\n' +
+        '• Los datos actuales\n\n' +
+        'Esta acción NO se puede deshacer.'
+      );
+      
+      if (!confirmacion) return;
+
+      try {
+        console.log('🗑️ Reiniciando lecturas...');
+        
+        const data = await hacerPeticion('/reiniciar', {
+          method: 'POST'
+        });
+
+        console.log('✅ Lecturas reiniciadas:', data.mensaje);
+        
+        // Limpiar interface inmediatamente
+        datosActuales = {};
+        document.getElementById('historial-lista').innerHTML = 
+          '<p style="text-align: center; color: #888; padding: 20px;">📭 Historial limpio</p>';
+        
+        // Actualizar datos después del reinicio
+        setTimeout(() => {
+          obtenerDatos();
+        }, 500);
+        
+        // Mostrar confirmación visual
+        mostrarNotificacion('✅ Lecturas reiniciadas correctamente', 'success');
+
+      } catch (error) {
+        console.error('❌ Error al reiniciar lecturas:', error);
+        mostrarNotificacion('❌ Error al reiniciar lecturas', 'error');
+      }
+    }
+
+    function toggleHistorial() {
+      const historialSection = document.getElementById('historial-section');
+      historialVisible = !historialVisible;
+      
+      if (historialVisible) {
+        historialSection.style.display = 'block';
+        if (datosActuales.historial_lecturas) {
+          actualizarHistorial(datosActuales.historial_lecturas);
+        } else {
+          // Obtener datos frescos si no los tenemos
+          obtenerDatos();
+        }
+        console.log('📊 Historial mostrado');
+      } else {
+        historialSection.style.display = 'none';
+        console.log('📊 Historial oculto');
+      }
+    }
+
+    function toggleEstadisticas() {
+      const estadisticasSection = document.getElementById('estadisticas');
+      estadisticasVisible = !estadisticasVisible;
+      
+      if (estadisticasVisible) {
+        estadisticasSection.style.display = 'flex';
+        if (datosActuales.historial_lecturas && datosActuales.historial_lecturas.length > 0) {
+          calcularEstadisticas(datosActuales.historial_lecturas);
+        }
+        console.log('📈 Estadísticas mostradas');
+      } else {
+        estadisticasSection.style.display = 'none';
+        console.log('📈 Estadísticas ocultas');
+      }
+    }
+
+    function mostrarNotificacion(mensaje, tipo = 'info') {
+      // Crear elemento de notificación
+      const notificacion = document.createElement('div');
+      notificacion.style.cssText = `
+        position: fixed;
+        top: 100px;
+        right: 25px;
+        padding: 15px 25px;
+        border-radius: 10px;
+        color: white;
+        font-weight: bold;
+        z-index: 1000;
+        backdrop-filter: blur(10px);
+        border: 1px solid rgba(255, 255, 255, 0.2);
+        transition: all 0.3s ease;
+        transform: translateX(400px);
+      `;
+
+      // Colores según tipo
+      switch(tipo) {
+        case 'success':
+          notificacion.style.background = 'rgba(39, 174, 96, 0.9)';
+          break;
+        case 'error':
+          notificacion.style.background = 'rgba(231, 76, 60, 0.9)';
+          break;
+        default:
+          notificacion.style.background = 'rgba(52, 152, 219, 0.9)';
+      }
+
+      notificacion.textContent = mensaje;
+      document.body.appendChild(notificacion);
+
+      // Animación de entrada
+      setTimeout(() => {
+        notificacion.style.transform = 'translateX(0)';
+      }, 100);
+
+      // Remover después de 3 segundos
+      setTimeout(() => {
+        notificacion.style.transform = 'translateX(400px)';
+        setTimeout(() => {
+          if (notificacion.parentNode) {
+            notificacion.parentNode.removeChild(notificacion);
+          }
+        }, 300);
+      }, 3000);
+    }
+
+    // =============================
+    // INICIALIZACIÓN Y MONITOREO
+    // =============================
+    
+    // Función para verificar conectividad periódicamente
+    function monitorearConexion() {
+      const tiempoSinConexion = Date.now() - ultimaConexionExitosa;
+      
+      if (tiempoSinConexion > 30000) { // 30 segundos sin conexión
+        console.warn('⚠️ Sin conexión por más de 30 segundos');
+        actualizarEstadoConexion(false);
+      }
+    }
+
+    // Cargar datos al iniciar
+    window.onload = function() {
+      console.log('🚀 Iniciando aplicación...');
+      console.log('🌐 URLs de API configuradas:', API_CONFIG.urls);
+      
+      // Primera carga
+      obtenerDatos();
+      
+      // Mostrar notificación de bienvenida
+      setTimeout(() => {
+        mostrarNotificacion('🌐 Conectando con sensor HC-SR04...', 'info');
+      }, 1000);
+    };
+
+    // Actualizar datos cada 3 segundos (más frecuente para mejor UX)
+    const intervaloPrincipal = setInterval(obtenerDatos, 3000);
+
+    // Monitorear conexión cada 10 segundos
+    const intervaloMonitoreo = setInterval(monitorearConexion, 10000);
+
+    // Limpiar intervalos al cerrar la página
+    window.addEventListener('beforeunload', function() {
+      clearInterval(intervaloPrincipal);
+      clearInterval(intervaloMonitoreo);
+    });
+
+    // Manejar errores JavaScript no capturados
+    window.addEventListener('error', function(evento) {
+      console.error('❌ Error JavaScript:', evento.error);
+      mostrarNotificacion('⚠️ Error en la aplicación', 'error');
+    });
+
+    // Mostrar información de debug en consola
+    console.log('=================================');
+    console.log('🔧 SISTEMA IoT HC-SR04 - DEBUG');
+    console.log('=================================');
+    console.log('📡 URLs API:', API_CONFIG.urls);
+    console.log('🔄 Intervalo actualización: 3 segundos');
+    console.log('📊 Intervalo monitoreo: 10 segundos');
+    console.log('🌐 Protocolo: IPv6 + HTTP');
+    console.log('=================================');
+
+    // Funciones de debug para consola
+    window.debugSensor = {
+      obtenerDatos: obtenerDatos,
+      mostrarConfig: () => console.log(API_CONFIG),
+      mostrarDatos: () => console.log(datosActuales),
+      cambiarURL: (index) => {
+        if (index >= 0 && index < API_CONFIG.urls.length) {
+          API_CONFIG.currentUrlIndex = index;
+          console.log(`✅ URL cambiada a: ${API_CONFIG.urls[index]}`);
+          obtenerDatos();
+        }
+      },
+      test: () => {
+        console.log('🧪 Ejecutando test de conexión...');
+        obtenerDatos();
+      }
+    };
+
+    console.log('🔧 Funciones de debug disponibles: window.debugSensor');
+  </script>
+</body>
+</html>

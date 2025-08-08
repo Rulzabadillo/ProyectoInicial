@@ -1,0 +1,64 @@
+# ===================================
+# CONFIGURACIÓN IPv6 PARA EL PROYECTO
+# TU IPv6 TEMPORAL: 2800:98:1117:265f:d7a:5a1b:8207:aa30
+# ===================================
+
+# COMANDOS PARA INICIAR EL PROYECTO:
+
+# 1. BACKEND (Terminal 1):
+cd backend
+python app.py
+
+# 2. FRONTEND (Terminal 2):
+cd frontend  
+python -m http.server 8000 --bind ::
+
+# 3. ACCEDER DESDE NAVEGADOR:
+# http://[2800:98:1117:265f:d7a:5a1b:8207:aa30]:8000/index.html
+
+# ===================================
+# VERIFICAR IPv6 EN TU SISTEMA
+# ===================================
+
+# Ver todas las IPv6 activas:
+ipconfig /all | findstr "IPv6"
+
+# Probar conectividad básica:
+ping -6 ::1
+ping -6 2800:98:1117:265f:d7a:5a1b:8207:aa30
+
+# Ver puertos escuchando:
+netstat -an | findstr :::
+
+# ===================================
+# SI CAMBIA TU IPv6 TEMPORAL:
+# ===================================
+
+# 1. Ejecutar:
+ipconfig /all
+
+# 2. Buscar nueva "Temporary IPv6 Address"
+
+# 3. Actualizar en frontend/index.html línea ~138:
+# const API_URL = "http://[NUEVA_IPv6]:5000/api";
+
+# ===================================
+# TROUBLESHOOTING
+# ===================================
+
+# Si no funciona, usar localhost IPv6:
+# const API_URL = "http://[::1]:5000/api";
+
+# Verificar firewall:
+# Permitir Python en Windows Firewall
+
+# Probar API manualmente:
+curl -H "Authorization: Bearer mipasswordsecreta" "http://[2800:98:1117:265f:d7a:5a1b:8207:aa30]:5000/api/distancia"
+
+# ===================================
+# URLS IMPORTANTES:
+# ===================================
+
+# Frontend: http://[2800:98:1117:265f:d7a:5a1b:8207:aa30]:8000/index.html
+# Backend:  http://[2800:98:1117:265f:d7a:5a1b:8207:aa30]:5000/api/distancia
+# Localhost: http://[::1]:8000/index.html (alternativa)
